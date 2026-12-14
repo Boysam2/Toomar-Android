@@ -1,22 +1,46 @@
-name: Inspect Toomar Android Package
+name: Build Toomar APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - '*.zip'
+      - 'Toomar-Android-Upload-Ready.zip'
       - '.github/workflows/build-apk.yml'
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Get repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inspect ZIP
+      - name: Extract project
         run: |
-          echo "Searching for project ZIP..."
-          find . -maxdepth 2 -type f
-          echo "ZIP contents:"
-          unzip -l Toomar-Android-Upload-Ready.zip
+          mkdir project
+          unzip -q Toomar-Android-Upload-Ready.zip -d project
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: |
+          cd project
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Toomar-APK
+          path: project/app/build/outputs/apk/debug/*.apk
